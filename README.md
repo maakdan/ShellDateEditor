@@ -1,8 +1,9 @@
+# Shell Date Editor
 [한국어](README.ko.md)
 
-# Shell Date Editor v2.0.0
+<img width="464" height="212" alt="Image" src="https://github.com/user-attachments/assets/aa04b50c-23a5-40ce-9ffc-26f3147634d9" />
 
-Windows 10/11 Explorer utility for editing creation and last-write timestamps of files and folders. Korean UI.
+Windows 10/11 Explorer utility for editing creation and last-write timestamps of files and folders.
 
 Version 2 adds original-year hints, selection metadata previews, individual editing, Previous navigation, and applying dates or dates and times to remaining items.
 
