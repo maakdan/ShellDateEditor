@@ -55,6 +55,19 @@ namespace ShellDateEditor {
             Original = NativeFile.Read(path, kind);
             Local = DateTime.FromFileTimeUtc(Original).ToLocalTime();
         }
+        internal ItemStamp(string path, long value) {
+            Path=path; Original=value; Local=DateTime.FromFileTimeUtc(value).ToLocalTime();
+        }
+    }
+
+    internal sealed class FileMetadata {
+        internal long Created, Modified;
+        internal ulong Size;
+        internal bool IsDirectory;
+        internal long Stamp(StampKind kind) { return kind==StampKind.Created ? Created : Modified; }
+        internal void SetStamp(StampKind kind,long value) {
+            if (kind==StampKind.Created) Created=value; else Modified=value;
+        }
     }
 
     internal static class DateRules {
@@ -93,6 +106,13 @@ namespace ShellDateEditor {
         private const uint BackupSemantics = 0x02000000, OpenReparsePoint = 0x00200000;
         [DllImport("kernel32.dll", CharSet=CharSet.Unicode, SetLastError=true, ExactSpelling=true)]
         private static extern SafeFileHandle CreateFileW(string path, uint access, uint share, IntPtr security, uint disposition, uint flags, IntPtr template);
+        [StructLayout(LayoutKind.Sequential)]
+        private struct HandleInfo {
+            internal uint Attributes, CreatedLow, CreatedHigh, AccessedLow, AccessedHigh,
+                ModifiedLow, ModifiedHigh, Volume, SizeHigh, SizeLow, Links, IndexHigh, IndexLow;
+        }
+        [DllImport("kernel32.dll", SetLastError=true)] [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool GetFileInformationByHandle(SafeFileHandle h,out HandleInfo info);
         [DllImport("kernel32.dll", SetLastError=true)] [return: MarshalAs(UnmanagedType.Bool)]
         private static extern bool GetFileTime(SafeFileHandle h, out long created, out long accessed, out long modified);
         [DllImport("kernel32.dll", EntryPoint="SetFileTime", SetLastError=true)] [return: MarshalAs(UnmanagedType.Bool)]
@@ -116,6 +136,16 @@ namespace ShellDateEditor {
                 int error = Marshal.GetLastWin32Error(); h.Dispose(); throw new Win32Exception(error);
             }
             return h;
+        }
+        private static long JoinTime(uint high,uint low) { return unchecked((long)(((ulong)high<<32)|low)); }
+        internal static FileMetadata ReadMetadata(string path) {
+            using (SafeFileHandle h=Open(path,ReadAttributes)) {
+                HandleInfo info;
+                if (!GetFileInformationByHandle(h,out info)) throw new Win32Exception(Marshal.GetLastWin32Error());
+                return new FileMetadata { Created=JoinTime(info.CreatedHigh,info.CreatedLow),
+                    Modified=JoinTime(info.ModifiedHigh,info.ModifiedLow),
+                    Size=((ulong)info.SizeHigh<<32)|info.SizeLow, IsDirectory=(info.Attributes&0x10)!=0 };
+            }
         }
         internal static long[] ReadAll(string path) {
             using (SafeFileHandle h = Open(path, ReadAttributes)) {

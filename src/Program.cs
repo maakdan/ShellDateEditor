@@ -7,7 +7,7 @@ using System.Windows.Forms;
 
 [assembly: ComVisible(false)]
 [assembly: System.Reflection.AssemblyTitle("Shell Date Editor")]
-[assembly: System.Reflection.AssemblyVersion("1.0.0.0")]
+[assembly: System.Reflection.AssemblyVersion("2.0.0.0")]
 
 namespace ShellDateEditor {
     internal static class Program {
@@ -165,6 +165,16 @@ namespace ShellDateEditor {
                     spin.UpButton(); Check(spin.Text=="05","spin increment",report);
                     spin.DownButton(); Check(spin.Text=="04","spin decrement",report);
                 }
+                SelectionState state=new SelectionState(4);
+                Check(!state.Active && !state.Previous() && state.Pending().Count==4,"initial batch selection state",report);
+                state.Start(); state.Confirm(0); Check(state.Next() && state.Current==1,"first individual write advances",report);
+                state.Confirm(1); state.Next(); state.Previous();
+                Check(state.Current==1 && state.IsConfirmed(1) && state.Pending().Count==2 && state.Pending()[0]==2,"previous retains confirmed status",report);
+                state.Confirm(1); state.Next(); state.Confirm(2);
+                Check(state.Pending().Count==1 && state.Pending()[0]==3,"bulk remaining excludes confirmed items",report);
+                state.Confirm(3); Check(!state.Next() && state.Pending().Count==0,"all confirmed closes sequence",report);
+                SelectionState partial=new SelectionState(4); partial.Confirm(0); partial.Confirm(2); partial.Start();
+                Check(partial.Current==1 && partial.Pending().Count==2 && partial.Pending()[1]==3,"partial bulk failure retains only pending entries",report);
                 root=Path.Combine(Path.GetTempPath(),"ShellDateEditor-test-"+Guid.NewGuid().ToString("N"));
                 Directory.CreateDirectory(root);
                 string file=Path.Combine(root,"sample.txt"), folder=Path.Combine(root,"folder");
@@ -186,6 +196,13 @@ namespace ShellDateEditor {
                     NativeFile.Write(path,StampKind.Modified,c);
                     long[] end=NativeFile.ReadAll(path);
                     Check(end[2]==c&&end[0]==after[0]&&end[1]==after[1],"only modification changed: "+Path.GetFileName(path),report);
+                }
+                FileMetadata fileInfo=NativeFile.ReadMetadata(file), folderInfo=NativeFile.ReadMetadata(folder);
+                Check(!fileInfo.IsDirectory && fileInfo.Size==(ulong)new FileInfo(file).Length && folderInfo.IsDirectory,"native size and directory metadata",report);
+                Check(fileInfo.Created==t && fileInfo.Modified==c,"native metadata creation/modified values",report);
+                using (EditorForm editor=new EditorForm(StampKind.Modified,new string[]{file,folder})) {
+                    editor.VerifyWorkflowForTest();
+                    report.Add("PASS: editor construction, original-year prefix, individual state, previous saved date/time, immutable original labels, pending table, safe warning default, draft restore");
                 }
                 report.Add("ALL TESTS PASSED"); result=0;
             } catch (Exception ex) { report.Add(ex.ToString()); }

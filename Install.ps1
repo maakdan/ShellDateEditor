@@ -68,7 +68,7 @@ try {
         Write-Host ('PASS: PE machine 0x{0:X4}, optional header 0x{1:X4}, target {2}' -f $machine,$magic,$platform)
     } finally { $reader.Dispose() }
     if (-not $SkipSelfTest) {
-        Write-Host 'Testing keyboard navigation, date parsing, time spinners, and file/folder metadata...'
+        Write-Host 'Testing keyboard navigation, date parsing, time spinners, file/folder metadata and sequential editing...'
         $log = Join-Path $stage 'self-test.txt'
         $test = Start-Process -FilePath $build -ArgumentList @('--self-test', ('"{0}"' -f $log)) -PassThru
         if (-not $test.WaitForExit(60000)) {
