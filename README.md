@@ -2,6 +2,9 @@
 [한국어](README.ko.md)
 
 <img width="464" height="212" alt="Image" src="https://github.com/user-attachments/assets/aa04b50c-23a5-40ce-9ffc-26f3147634d9" />
+<br>
+<br>
+<img width="352" height="91" alt="Menu Image" src="https://github.com/user-attachments/assets/4e7981f8-b63d-46d7-a1b6-cde1b1e8598c" />
 
 Windows 10/11 Explorer utility for editing creation and last-write timestamps of files and folders.
 
